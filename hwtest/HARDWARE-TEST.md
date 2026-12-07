@@ -84,9 +84,22 @@ First run, December 2026 (Mixxx 2.5, Linux):
 - **Button LEDs** are on/off: `00` switches them off, any other value
   (`01`-`7F`) lights them at full brightness. PANEL has a single colour.
   SHIFT, SEARCH 1/2 and BROWSE have no LED.
-- **VU meters** are progressive (dimmed steps), not on/off: `00` switches
-  everything off, `01` lights the first green LED, everything is at full
-  brightness from `0x64`.
+- **VU meters**: each bar has 5 LEDs (green 1-3, orange, red) and each LED
+  has 5 brightness levels, so a bar shows 26 states. The value works like a
+  percentage: each LED covers 20 values, everything is full from `0x64` (100).
+  Measured on one bar, value by value (A = dimmest, E = full):
+
+  | LED | A | B | C | D | E |
+  |---|---|---|---|---|---|
+  | green 1 | `01` | `05` | `0A` | `0F` | `14` |
+  | green 2 | `15` | `19` | `1E` | `23` | `28` |
+  | green 3 | `29` | `2D` | `32` | `37` | `3C` |
+  | orange | `3D` | `41` | `46` | `4B` | `50` |
+  | red | `51` | `55` | `5A` | `5F` | `64` |
+
+  `00` switches the bar off. For LED n (0 = green 1) the levels start at
+  20n + 1, 5, 10, 15 and 20. Each LED reaches E before the next one lights.
+  The README table only shows two levels per LED (half, full).
 
 - **Not in the state dump:** PFL 1/2 and TOUCH, even when they are on. Their
   state is unknown to a mapping until they are pressed.
