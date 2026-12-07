@@ -90,4 +90,5 @@ First run, December 2026 (Mixxx 2.5, Linux):
 - **Not in the state dump:** PFL 1/2 and TOUCH, even when they are on. Their
   state is unknown to a mapping until they are pressed.
 
-Still to check: touch notes of the GAIN encoders.
+- **GAIN is not touch-sensitive** (the VirtualDJ manual says otherwise): the
+  touch surfaces are the nine listed in the README.
