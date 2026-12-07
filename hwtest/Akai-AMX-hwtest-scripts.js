@@ -24,6 +24,10 @@
 //   4  output scan: BROWSE = MIDI number (SHIFT: +-16), LOAD 1 = status byte
 //      (90 B0 80), SYNC 1 / CUE 1 / PLAY 1 / SYNC 2 / CUE 2 / PLAY 2 send the
 //      values 00 01 20 40 60 7F, BROWSE push = all LEDs and meters off
+//   6  sweep: turning BROWSE moves to the next MIDI number, switching the
+//      previous one off (value 00) and the new one on. LOAD 1 switches between
+//      notes (90 nn 7F) and control changes (B0 nn 40, then 7F 0.6 s later).
+//      The latch notes 0C, 0D and 19 are skipped. SHIFT + BROWSE: +-16
 //   5  SysEx: SYNC 1 = Identity Request, CUE 1 = Serato state request,
 //      PLAY 1 = request found in the Ianus mapping. Replies are always logged.
 
@@ -119,6 +123,7 @@ AMXTest.TEST_NAMES = [
     "VU meters (BROWSE = value, SHIFT x8)",
     "output scan (BROWSE = number, LOAD 1 = status, SYNC/CUE/PLAY = value)",
     "SysEx (SYNC 1 = identity, CUE 1 = Serato, PLAY 1 = Ianus)",
+    "sweep (BROWSE = next number, on / previous off; LOAD 1 = notes / CCs)",
 ];
 
 // ------------------------------------------------------------------ state
@@ -127,6 +132,7 @@ AMXTest.shift = false;
 AMXTest.brightness = AMXTest.BRIGHTNESS.length - 1;
 AMXTest.vuValue = 0;
 AMXTest.scan = {status: 0, number: 0};
+AMXTest.sweep = {cc: false, number: -1};  // test 6
 AMXTest.handlers = [];
 AMXTest.seen = {};                // encoder CC -> sorted list of values seen
 AMXTest.timer = 0;
@@ -214,11 +220,15 @@ AMXTest.startTest = function(test) {
     case 4:
         AMXTest.showScan();
         break;
+    case 6:
+        AMXTest.sweep.number = -1;
+        AMXTest.log(`sweep on ${AMXTest.sweep.cc ? "control changes (B0)" : "notes (90)"}: turn BROWSE`);
+        break;
     }
 };
 
 AMXTest.nextTest = function() {
-    AMXTest.startTest(AMXTest.test % 5 + 1);
+    AMXTest.startTest(AMXTest.test % 6 + 1);
 };
 
 AMXTest.showBrightness = function() {
@@ -274,7 +284,50 @@ AMXTest.scanSend = function(value) {
     AMXTest.log(`sent ${AMXTest.hex(status)} ${AMXTest.hex(AMXTest.scan.number)} ${AMXTest.hex(value)}`);
 };
 
-// BROWSE turn in tests 2-4; step is +1 or -1
+// ------------------------------------------------------------- test 6
+AMXTest.sweepStatus = function() {
+    return AMXTest.sweep.cc ? AMXTest.CC : AMXTest.NOTE_ON;
+};
+
+AMXTest.sweepOff = function() {
+    if (AMXTest.timer !== 0) {
+        engine.stopTimer(AMXTest.timer);
+        AMXTest.timer = 0;
+    }
+    if (AMXTest.sweep.number >= 0) {
+        midi.sendShortMsg(AMXTest.sweepStatus(), AMXTest.sweep.number, 0x00);
+    }
+};
+
+AMXTest.sweepTo = function(number) {
+    AMXTest.sweepOff();
+    AMXTest.sweep.number = number;
+    const status = AMXTest.sweepStatus();
+    if (!AMXTest.sweep.cc && AMXTest.LATCH_LEDS.indexOf(number) !== -1) {
+        AMXTest.log(`sweep ${AMXTest.hex(status)} ${AMXTest.hex(number)}: skipped (PFL / TOUCH latch)`);
+        return;
+    }
+    if (!AMXTest.sweep.cc) {
+        midi.sendShortMsg(status, number, 0x7F);
+        AMXTest.log(`sweep ${AMXTest.hex(status)} ${AMXTest.hex(number)} 0x7F`);
+        return;
+    }
+    midi.sendShortMsg(status, number, 0x40);
+    AMXTest.log(`sweep ${AMXTest.hex(status)} ${AMXTest.hex(number)} 0x40, then 0x7F`);
+    AMXTest.timer = engine.beginTimer(600, function() {
+        AMXTest.timer = 0;
+        midi.sendShortMsg(status, number, 0x7F);
+    }, true);
+};
+
+AMXTest.sweepMode = function() {
+    AMXTest.sweepOff();
+    AMXTest.sweep.cc = !AMXTest.sweep.cc;
+    AMXTest.sweep.number = -1;
+    AMXTest.log(`sweep on ${AMXTest.sweep.cc ? "control changes (B0)" : "notes (90)"}: turn BROWSE`);
+};
+
+// BROWSE turn in tests 2-4 and 6; step is +1 or -1
 AMXTest.onBrowseTurn = function(step) {
     if (AMXTest.test === 2) {
         AMXTest.brightness = AMXTest.wrap(AMXTest.brightness + step, AMXTest.BRIGHTNESS.length);
@@ -285,6 +338,12 @@ AMXTest.onBrowseTurn = function(step) {
         const size = AMXTest.shift ? 8 : 1;
         AMXTest.vuValue = Math.max(0, Math.min(0x7F, AMXTest.vuValue + step * size));
         AMXTest.showVU();
+        return;
+    }
+    if (AMXTest.test === 6) {
+        const size = AMXTest.shift ? 16 : 1;
+        const from = AMXTest.sweep.number < 0 ? (step > 0 ? -1 : 0) : AMXTest.sweep.number;
+        AMXTest.sweepTo(AMXTest.wrap(from + step * size, 128));
         return;
     }
     if (AMXTest.test === 4) {
@@ -313,6 +372,10 @@ AMXTest.onTestButton = function(note) {
             return true;
         }
         return false;
+    }
+    if (AMXTest.test === 6 && note === 0x04) {
+        AMXTest.sweepMode();
+        return true;
     }
     if (AMXTest.test === 5) {
         if (note === 0x06) {
