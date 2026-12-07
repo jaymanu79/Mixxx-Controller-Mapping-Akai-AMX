@@ -67,9 +67,9 @@ First run, December 2026 (Mixxx 2.5, Linux):
   A button held during the dump is reported as note on. A new request restarts
   the dump. The Identity Request gets no reply and triggers nothing; the Ianus
   request neither.
-- **Encoders.** The GAIN encoders accelerate a little: two's complement steps,
-  `01` `02` `03` to the right, `7F` `7E` to the left (`03` seen once, turned
-  very fast). In the state dump they send `00`, which must be ignored. BROWSE
+- **Encoders.** The GAIN encoders accelerate: two's complement steps from -3
+  to +3, `01` `02` `03` to the right, `7F` `7E` `7D` to the left (both GAIN
+  turned in every direction and speed). In the state dump they send `00`, which must be ignored. BROWSE
   does not accelerate: only `01` and `7F`.
 - **XFADE CURVE** is CC `0x31`, 7-bit (no LSB seen).
 - **PFL.** Pressing PFL 2 while PFL 1 is on makes the controller send
