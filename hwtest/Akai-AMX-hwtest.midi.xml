@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MixxxControllerPreset schemaVersion="1" mixxxVersion="2.5+">
+    <info>
+        <name>Akai AMX (hardware test)</name>
+        <author>jaymanu</author>
+        <description>Not a DJ mapping: a tool to log every input of the AMX, test its LEDs and VU meters, scan for unknown outputs and send SysEx requests. See HARDWARE-TEST.md. Start Mixxx with --controller-debug.</description>
+    </info>
+    <controller id="AMXTEST">
+        <scriptfiles>
+            <file filename="Akai-AMX-hwtest-scripts.js" functionprefix="AMXTest"/>
+        </scriptfiles>
+        <controls/>
+        <outputs/>
+    </controller>
+</MixxxControllerPreset>
