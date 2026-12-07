@@ -74,7 +74,8 @@ First run, December 2026 (Mixxx 2.5, Linux):
 - **XFADE CURVE** is CC `0x31`, 7-bit (no LSB seen).
 - **PFL.** Pressing PFL 2 while PFL 1 is on makes the controller send
   `80 0C 00` (PFL 1 off) then `90 0D 7F` (PFL 2 on): note on / note off give
-  the state, not the press.
+  the state, not the press. Both PFL can still be on together: with both off,
+  press PFL 1 and PFL 2 at the same time.
 - **LEDs.** All button notes `0x00`-`0x1A` light a LED from MIDI, including
   PANEL, PFL 1/2 and TOUCH. For PFL and TOUCH this only changes the LED, not
   the state kept by the controller: after switching the TOUCH LED off from
