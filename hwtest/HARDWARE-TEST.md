@@ -79,11 +79,15 @@ First run, December 2026 (Mixxx 2.5, Linux):
   the state kept by the controller: after switching the TOUCH LED off from
   MIDI, touch mode stays on and two presses are needed to light it again. A
   mapping must not send to these three notes, or only to mirror the state.
+- **Button LEDs** are on/off: `00` switches them off, any other value
+  (`01`-`7F`) lights them at full brightness. PANEL has a single colour.
+  SHIFT, SEARCH 1/2 and BROWSE have no LED.
 - **VU meters** are progressive (dimmed steps), not on/off: `00` switches
   everything off, `01` lights the first green LED, everything is at full
   brightness from `0x64`.
 
-Still to check: brightness of the button LEDs with intermediate values (test
-2), which buttons physically have a LED (SHIFT, SEARCH, BROWSE), the GAIN
-values when turned fast to the left, touch notes of the GAIN encoders, whether
-the state dump also reports PFL and TOUCH when they are on.
+- **Not in the state dump:** PFL 1/2 and TOUCH, even when they are on. Their
+  state is unknown to a mapping until they are pressed.
+
+Still to check: all the values sent by the encoders (test 1 logs every new
+value), touch notes of the GAIN encoders.

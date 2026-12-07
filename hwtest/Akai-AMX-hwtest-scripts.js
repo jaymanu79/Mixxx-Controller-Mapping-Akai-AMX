@@ -13,7 +13,8 @@
 //
 // PANEL selects the next test (it is unused by the DJ mappings):
 //   (PANEL and the test buttons act on release)
-//   1  inputs: every control is logged with its name and value; a pressed
+//   1  inputs: every control is logged with its name and value (encoders:
+//      each new value is reported with the list of values seen); a pressed
 //      button lights its own note (to find which buttons have a software LED);
 //      absolute controls drive the four VU meters. Entering the test sends the
 //      SysEx requests of test 5.
@@ -127,6 +128,7 @@ AMXTest.brightness = AMXTest.BRIGHTNESS.length - 1;
 AMXTest.vuValue = 0;
 AMXTest.scan = {status: 0, number: 0};
 AMXTest.handlers = [];
+AMXTest.seen = {};                // encoder CC -> sorted list of values seen
 AMXTest.timer = 0;
 
 AMXTest.log = function(text) {
@@ -335,6 +337,7 @@ AMXTest.onControl = function(channel, control, value) {
     if (cc.kind === "rel") {
         const step = value >= 0x40 ? value - 0x80 : value;
         AMXTest.log(`${cc.name} ${AMXTest.hex(control)}: ${AMXTest.hex(value)} (${step > 0 ? "+" : ""}${step})`);
+        AMXTest.recordValue(cc.name, control, value);
         if (control === 0x3B) {
             AMXTest.onBrowseTurn(step > 0 ? 1 : -1);
         }
@@ -344,6 +347,20 @@ AMXTest.onControl = function(channel, control, value) {
     if (AMXTest.test === 1 && cc.kind === "abs") {
         AMXTest.setAllVU(value);
     }
+};
+
+// encoders: log every value not seen before, with the full list so far
+AMXTest.recordValue = function(name, control, value) {
+    const list = AMXTest.seen[control] || [];
+    if (list.indexOf(value) !== -1) {
+        return;
+    }
+    list.push(value);
+    list.sort(function(a, b) {
+        return a - b;
+    });
+    AMXTest.seen[control] = list;
+    AMXTest.log(`NEW VALUE for ${name}: ${AMXTest.hex(value)}; all values seen: ${list.map(AMXTest.hex).join(" ")}`);
 };
 
 // SysEx from the controller (replies to the requests)
