@@ -227,9 +227,40 @@ AMXTest.showBrightness = function() {
     AMXTest.log(`all button notes 0x00-0x1A (touch notes excepted) sent with value ${AMXTest.hex(value)}`);
 };
 
+// thresholds table of the README (Floris), to compare with what is seen:
+// first value of each step and what it shows
+AMXTest.VU_STEPS = [
+    {from: 0x00, show: "none"},
+    {from: 0x01, show: "green 1 half"},
+    {from: 0x0A, show: "?? (gap in the README table)"},
+    {from: 0x10, show: "green 1 full"},
+    {from: 0x15, show: "green 1 full + green 2 half"},
+    {from: 0x1E, show: "greens 1-2 full"},
+    {from: 0x29, show: "greens 1-2 full + green 3 half"},
+    {from: 0x32, show: "greens 1-3 full"},
+    {from: 0x3D, show: "greens 1-3 full + orange half"},
+    {from: 0x46, show: "greens 1-3 + orange full"},
+    {from: 0x51, show: "greens + orange full + red half"},
+    {from: 0x55, show: "all LEDs full"},
+];
+
+AMXTest.expectedVU = function(value) {
+    let show = "";
+    AMXTest.VU_STEPS.forEach(function(step) {
+        if (value >= step.from) {
+            show = step.show;
+        }
+    });
+    return show;
+};
+
 AMXTest.showVU = function() {
     AMXTest.setAllVU(AMXTest.vuValue);
-    AMXTest.log(`VU meters ${AMXTest.hex(AMXTest.vuValue)} (${AMXTest.vuValue})`);
+    const value = AMXTest.vuValue;
+    const isStepStart = AMXTest.VU_STEPS.some(function(step) {
+        return step.from === value;
+    });
+    AMXTest.log(`VU meters ${AMXTest.hex(value)} (${value}), README says: ${AMXTest.expectedVU(value)}${isStepStart ? "   <-- new step in the README" : ""}`);
 };
 
 AMXTest.showScan = function() {
