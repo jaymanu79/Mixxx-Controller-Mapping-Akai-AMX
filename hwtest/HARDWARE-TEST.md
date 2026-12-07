@@ -102,6 +102,9 @@ First run, December 2026 (Mixxx 2.5, Linux):
   `00` switches the bar off. For LED n (0 = green 1) the levels start at
   20n + 1, 5, 10, 15 and 20. Each LED reaches E before the next one lights.
   The README table only shows two levels per LED (half, full).
+  There is no separate peak or clip LED: the CC sweep (test 6, `B0 00`-`7F`)
+  found no message lighting the red LED alone. A clip indicator can only be
+  shown by sending the full bar (`64`) while the normal level stays below it.
 
 - **Not in the state dump:** PFL 1/2 and TOUCH, even when they are on. Their
   state is unknown to a mapping until they are pressed.
