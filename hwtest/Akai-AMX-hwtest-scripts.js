@@ -349,18 +349,19 @@ AMXTest.onControl = function(channel, control, value) {
     }
 };
 
-// encoders: log every value not seen before, with the full list so far
+// encoders: every message logs the list of values seen so far, so that the
+// last line always holds the complete list
 AMXTest.recordValue = function(name, control, value) {
     const list = AMXTest.seen[control] || [];
-    if (list.indexOf(value) !== -1) {
-        return;
+    const isNew = list.indexOf(value) === -1;
+    if (isNew) {
+        list.push(value);
+        list.sort(function(a, b) {
+            return a - b;
+        });
+        AMXTest.seen[control] = list;
     }
-    list.push(value);
-    list.sort(function(a, b) {
-        return a - b;
-    });
-    AMXTest.seen[control] = list;
-    AMXTest.log(`NEW VALUE for ${name}: ${AMXTest.hex(value)}; all values seen: ${list.map(AMXTest.hex).join(" ")}`);
+    AMXTest.log(`VALUES ${name}: ${list.map(AMXTest.hex).join(" ")}${isNew ? "  (new: " + AMXTest.hex(value) + ")" : ""}`);
 };
 
 // SysEx from the controller (replies to the requests)
