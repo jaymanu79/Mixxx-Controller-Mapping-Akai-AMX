@@ -12,6 +12,7 @@
 // but --controller-debug still prints them raw.
 //
 // PANEL selects the next test (it is unused by the DJ mappings):
+//   (PANEL and the test buttons act on release)
 //   1  inputs: every control is logged with its name and value; a pressed
 //      button lights its own note (to find which buttons have a software LED);
 //      absolute controls drive the four VU meters. Entering the test sends the
@@ -100,7 +101,8 @@ AMXTest.LAST_LED_NOTE = 0x1A;              // LED tests cover notes 0x00-0x1A
 AMXTest.IDENTITY_REQUEST = [0xF0, 0x7E, 0x7F, 0x06, 0x01, 0xF7];
 // posted by impclaw in the forum thread (2024) as Serato's state request
 AMXTest.SERATO_REQUEST = [0xF0, 0x47, 0x7F, 0x2C, 0x60, 0x00, 0x04, 0x04, 0x01, 0x00, 0x00, 0xF7];
-// commented out in the Ianus mapping (lucky0)
+// commented out in the Ianus mapping (lucky0), origin unknown: no reply, no
+// effect seen (not an Akai SysEx, whose manufacturer ID is 0x47)
 AMXTest.IANUS_REQUEST = [0xF0, 0x00, 0x20, 0x7F, 0x03, 0x01, 0xF7];
 
 AMXTest.BRIGHTNESS = [0x00, 0x01, 0x10, 0x20, 0x3F, 0x40, 0x60, 0x7F];
@@ -148,12 +150,22 @@ AMXTest.isTouch = function(note) {
     return note >= AMXTest.TOUCH_FIRST && note <= AMXTest.TOUCH_LAST;
 };
 
-// every button note (touch surfaces excluded) with the same value
-AMXTest.setAllLEDs = function(value) {
+// LEDs of the hardware latches (PFL 1, PFL 2, TOUCH): MIDI lights them, but
+// doesn't change the state kept by the controller, so switching them off
+// desynchronises the LED from the state
+AMXTest.LATCH_LEDS = [0x0C, 0x0D, 0x19];
+
+// every button note (touch surfaces excluded) with the same value; the latch
+// LEDs only when withLatches is true
+AMXTest.setAllLEDs = function(value, withLatches) {
     for (let note = 0; note <= AMXTest.LAST_LED_NOTE; note++) {
-        if (!AMXTest.isTouch(note)) {
-            AMXTest.setLED(note, value);
+        if (AMXTest.isTouch(note)) {
+            continue;
         }
+        if (!withLatches && AMXTest.LATCH_LEDS.indexOf(note) !== -1) {
+            continue;
+        }
+        AMXTest.setLED(note, value);
     }
 };
 
@@ -209,7 +221,7 @@ AMXTest.nextTest = function() {
 
 AMXTest.showBrightness = function() {
     const value = AMXTest.BRIGHTNESS[AMXTest.brightness];
-    AMXTest.setAllLEDs(value);
+    AMXTest.setAllLEDs(value, true);
     AMXTest.log(`all button notes 0x00-0x1A (touch notes excepted) sent with value ${AMXTest.hex(value)}`);
 };
 
@@ -249,7 +261,7 @@ AMXTest.onBrowseTurn = function(step) {
     }
 };
 
-// button press in tests 4 and 5; returns true when the press was used
+// button release in tests 4 and 5; returns true when it was used
 AMXTest.onTestButton = function(note) {
     if (AMXTest.test === 4) {
         if (note === 0x04) {
@@ -296,13 +308,17 @@ AMXTest.onNote = function(channel, control, value, status) {
     if (control === 0x00) {
         AMXTest.shift = pressed;
     }
+    // PANEL and the test buttons act on release: the controller's state dump
+    // (answer to the Serato request) reports the buttons held at that moment
+    // as note on, which would repeat the action endlessly
+    const released = !pressed && control !== 0x0C && control !== 0x0D && control !== 0x19;
     if (control === 0x01) {
-        if (pressed) {
+        if (released) {
             AMXTest.nextTest();
         }
         return;
     }
-    if (pressed && AMXTest.onTestButton(control)) {
+    if (released && AMXTest.onTestButton(control)) {
         return;
     }
     // test 1: a button lights its own note while held

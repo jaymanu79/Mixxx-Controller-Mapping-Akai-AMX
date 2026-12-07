@@ -57,4 +57,33 @@ SysEx replies are logged in every test.
 
 ## Results
 
-To fill in after the tests.
+First run, December 2026 (Mixxx 2.5, Linux):
+
+- **State dump.** The Serato request `F0 47 7F 2C 60 00 04 04 01 00 00 F7`
+  makes the controller send the position of its controls as ordinary
+  messages (no SysEx reply): GAIN 2, GAIN 1 (value `00`), CUE GAIN, CUE MIX,
+  MASTER, line fader 1, treble, mid, bass and filter 1, line fader 2, treble,
+  mid, bass and filter 2, XFADE CURVE, crossfader, XFADE REV, in this order.
+  A button held during the dump is reported as note on. A new request restarts
+  the dump. The Identity Request gets no reply and triggers nothing; the Ianus
+  request neither.
+- **Encoders accelerate.** The GAIN encoders send the number of steps of the
+  tick (`01`, `02`, `03` seen to the right), not always `01`. In the state dump
+  they send `00`, which must be ignored.
+- **XFADE CURVE** is CC `0x31`, 7-bit (no LSB seen).
+- **PFL.** Pressing PFL 2 while PFL 1 is on makes the controller send
+  `80 0C 00` (PFL 1 off) then `90 0D 7F` (PFL 2 on): note on / note off give
+  the state, not the press.
+- **LEDs.** All button notes `0x00`-`0x1A` light a LED from MIDI, including
+  PANEL, PFL 1/2 and TOUCH. For PFL and TOUCH this only changes the LED, not
+  the state kept by the controller: after switching the TOUCH LED off from
+  MIDI, touch mode stays on and two presses are needed to light it again. A
+  mapping must not send to these three notes, or only to mirror the state.
+- **VU meters** are progressive (dimmed steps), not on/off: `00` switches
+  everything off, `01` lights the first green LED, everything is at full
+  brightness from `0x64`.
+
+Still to check: brightness of the button LEDs with intermediate values (test
+2), which buttons physically have a LED (SHIFT, SEARCH, BROWSE), the GAIN
+values when turned fast to the left, touch notes of the GAIN encoders, whether
+the state dump also reports PFL and TOUCH when they are on.
