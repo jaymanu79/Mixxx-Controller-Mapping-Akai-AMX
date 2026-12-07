@@ -67,9 +67,10 @@ First run, December 2026 (Mixxx 2.5, Linux):
   A button held during the dump is reported as note on. A new request restarts
   the dump. The Identity Request gets no reply and triggers nothing; the Ianus
   request neither.
-- **Encoders accelerate.** The GAIN encoders send the number of steps of the
-  tick (`01`, `02`, `03` seen to the right), not always `01`. In the state dump
-  they send `00`, which must be ignored.
+- **Encoders.** The GAIN encoders accelerate a little: two's complement steps,
+  `01` `02` `03` to the right, `7F` `7E` to the left (`03` seen once, turned
+  very fast). In the state dump they send `00`, which must be ignored. BROWSE
+  does not accelerate: only `01` and `7F`.
 - **XFADE CURVE** is CC `0x31`, 7-bit (no LSB seen).
 - **PFL.** Pressing PFL 2 while PFL 1 is on makes the controller send
   `80 0C 00` (PFL 1 off) then `90 0D 7F` (PFL 2 on): note on / note off give
@@ -89,5 +90,4 @@ First run, December 2026 (Mixxx 2.5, Linux):
 - **Not in the state dump:** PFL 1/2 and TOUCH, even when they are on. Their
   state is unknown to a mapping until they are pressed.
 
-Still to check: all the values sent by the encoders (test 1 logs every new
-value), touch notes of the GAIN encoders.
+Still to check: touch notes of the GAIN encoders.
