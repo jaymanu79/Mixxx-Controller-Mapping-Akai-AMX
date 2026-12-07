@@ -315,6 +315,8 @@ AMXTest.onNote = function(channel, control, value, status) {
     // as note on, which would repeat the action endlessly
     const released = !pressed && control !== 0x0C && control !== 0x0D && control !== 0x19;
     if (control === 0x01) {
+        // PANEL lights its own LED while held, in every test
+        AMXTest.setLED(0x01, pressed ? 0x7F : 0x00);
         if (released) {
             AMXTest.nextTest();
         }
